@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Estoque Teste Psicológico</title>
+  <meta name="theme-color" content="#0f766e" />
+  <script src="https://unpkg.com/html5-qrcode" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js" defer></script>
+  <style>
+    :root {
+      --bg: #f4f8f8;
+      --surface: rgba(255,255,255,.9);
+      --surface-strong: #ffffff;
+      --text: #17353b;
+      --muted: #6a8790;
+      --line: #dbe9ea;
+      --primary: #0f766e;
+      --primary-2: #14b8a6;
+      --primary-soft: #e9f8f6;
+      --warning: #ea580c;
+      --warning-soft: #fff4eb;
+      --danger: #dc2626;
+      --success: #15803d;
+      --shadow: 0 16px 42px rgba(20, 47, 54, .09);
+      --radius-xl: 24px;
+      --radius-lg: 20px;
+      --radius-md: 16px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: linear-gradient(180deg, #eff7f7 0%, #f8fbfb 100%); color: var(--text); }
+    body { min-height: 100vh; }
+    img { max-width: 100%; display: block; }
+    button, input, select { font: inherit; }
+    button { border: 0; cursor: pointer; transition: transform .15s ease, opacity .15s ease, box-shadow .15s ease; }
+    button:active { transform: scale(.992); }
+    .app { max-width: 860px; margin: 0 auto; padding: env(safe-area-inset-top) 16px calc(102px + env(safe-area-inset-bottom)) 16px; }
+
+    .hero {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      margin: 0 -16px 18px;
+      padding: 18px 16px 16px;
+      background: linear-gradient(180deg, rgba(244,248,248,.97), rgba(244,248,248,.82));
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(219,233,234,.75);
+    }
+    .hero-top {
+      display: grid;
+      justify-items: center;
+      text-align: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .logo-wrap {
+      width: 92px;
+      height: 92px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, #f1fbfa, #ffffff);
+      border: 1px solid rgba(219,233,234,.95);
+      box-shadow: var(--shadow);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+    .logo-wrap img { width: 100%; height: 100%; object-fit: contain; background: white; }
+    .logo-fallback {
+      width: 100%; height: 100%; display: grid; place-items: center;
+      font-weight: 900; font-size: 28px; letter-spacing: -.04em;
+      color: var(--primary);
+      background: radial-gradient(circle at top, #f7ffff 0%, #edf8f7 70%);
+    }
+    .hero h1 { margin: 0; font-size: 28px; letter-spacing: -.045em; }
+    .hero p { margin: 0; font-size: 14px; color: var(--muted); }
+    .hero-clinic { font-size: 15px; font-weight: 800; color: var(--primary); }
+
+    .summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .metric {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid rgba(219,233,234,.95);
+      border-radius: 16px;
+      padding: 10px 10px 11px;
+      box-shadow: var(--shadow);
+    }
+    .metric .label { color: var(--muted); font-size: 11px; line-height: 1.15; }
+    .metric .value { margin-top: 5px; font-weight: 900; font-size: 21px; line-height: 1; letter-spacing: -.04em; }
+    .metric.danger {
+      background: linear-gradient(180deg, #fff0f0, #ffe2e2);
+      border-color: rgba(220,38,38,.28);
+    }
+    .metric.danger .label, .metric.danger .value { color: var(--danger); }
+
+    .section { display: none; gap: 14px; }
+    .section.active { display: grid; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(219,233,234,.95);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+    }
+    .panel { padding: 16px; }
+    .panel-title { margin: 0 0 6px; font-size: 19px; letter-spacing: -.03em; }
+    .panel-sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .stack { display: grid; gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+    .alert-box {
+      border: 1px solid rgba(251,146,60,.25);
+      background: linear-gradient(180deg, #fff8f2, #fffdf9);
+      border-radius: 20px;
+      padding: 14px;
+    }
+    .alert-box strong { display: block; color: var(--warning); margin-bottom: 6px; }
+    .alert-list { display: grid; gap: 12px; margin-top: 12px; }
+
+    .test-card { padding: 16px; display: grid; gap: 14px; }
+    .topline { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .test-name { margin: 0; font-size: 22px; letter-spacing: -.035em; }
+    .test-meta { margin-top: 6px; font-size: 14px; color: var(--muted); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      border-radius: 999px; padding: 7px 10px; font-size: 12px; font-weight: 800;
+      white-space: nowrap;
+    }
+    .badge.ok { background: rgba(21,128,61,.12); color: var(--success); }
+    .badge.warn { background: rgba(234,88,12,.12); color: var(--warning); }
+
+    .stock-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 10px; }
+    .stock-grid > div {
+      background: #f7fbfb;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .stock-caption { font-size: 12px; color: var(--muted); }
+    .stock-value { font-size: 30px; font-weight: 900; letter-spacing: -.05em; margin-top: 4px; }
+    .stock-note { margin-top: 4px; font-size: 12px; color: var(--muted); }
+
+    .cta-main {
+      width: 100%; min-height: 66px;
+      font-size: 22px; font-weight: 900; letter-spacing: -.03em;
+      border-radius: 20px;
+      color: white;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      box-shadow: 0 12px 24px rgba(15,118,110,.28);
+    }
+    .btn-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .btn-primary {
+      color: white;
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      box-shadow: 0 10px 22px rgba(15,118,110,.24);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .btn-secondary {
+      color: var(--primary);
+      background: var(--primary-soft);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .btn-ghost {
+      color: var(--text);
+      background: #f7fbfb;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .btn-danger {
+      color: #991b1b;
+      background: #fee2e2;
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .btn-full { width: 100%; }
+
+    .form { display: grid; gap: 12px; }
+    .field { display: grid; gap: 7px; }
+    .field label { font-size: 13px; font-weight: 800; color: var(--muted); }
+    .field input, .field select {
+      min-height: 52px;
+      padding: 14px 15px;
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: white;
+      outline: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: rgba(20,184,166,.7);
+      box-shadow: 0 0 0 4px rgba(20,184,166,.12);
+    }
+    input[type="file"] { padding: 12px; }
+
+    .table-wrap { overflow: auto; border-radius: 18px; border: 1px solid var(--line); background: white; }
+    table { width: 100%; min-width: 620px; border-collapse: collapse; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #edf5f5; font-size: 14px; }
+    th { position: sticky; top: 0; background: #f7fbfb; color: var(--muted); }
+
+    .empty {
+      border: 1px dashed var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      text-align: center;
+      color: var(--muted);
+      background: rgba(255,255,255,.55);
+    }
+
+    .nav {
+      position: fixed;
+      left: 50%; transform: translateX(-50%);
+      bottom: max(10px, env(safe-area-inset-bottom));
+      width: min(820px, calc(100vw - 18px));
+      background: rgba(255,255,255,.95);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(219,233,234,.98);
+      border-radius: 22px;
+      padding: 10px;
+      box-shadow: 0 18px 44px rgba(20,47,54,.14);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      z-index: 35;
+    }
+    .nav button {
+      min-height: 62px;
+      display: grid; place-items: center; gap: 4px;
+      background: transparent; color: var(--muted);
+      border-radius: 16px; padding: 8px 6px; font-size: 12px; font-weight: 800;
+    }
+    .nav button.active { background: #e9f8f6; color: var(--primary); }
+
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: calc(98px + env(safe-area-inset-bottom));
+      width: 58px; height: 58px;
+      border-radius: 999px;
+      display: grid; place-items: center;
+      font-size: 30px; z-index: 34;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      display: none; align-items: end; justify-content: center;
+      background: rgba(9,22,28,.48);
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: min(760px, 100%);
+      max-height: 92vh;
+      overflow: auto;
+      background: #fbfefe;
+      border-radius: 28px 28px 0 0;
+      padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+      box-shadow: 0 -22px 44px rgba(9,22,28,.18);
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+    .modal-head h3 { margin: 0; font-size: 21px; letter-spacing: -.03em; }
+    .modal-head p { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+    .close-btn {
+      min-width: 44px; min-height: 44px;
+      display: grid; place-items: center;
+      background: #eff6f6; color: var(--muted);
+      border-radius: 14px;
+    }
+
+    .qr-box {
+      display: grid; justify-items: center; gap: 12px;
+      padding: 18px;
+      border: 1px dashed var(--line);
+      border-radius: 20px;
+      background: white;
+    }
+    #reader { width: 100%; min-height: 220px; border-radius: 20px; overflow: hidden; background: #f7fbfb; }
+
+    .inline-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .small { font-size: 12px; }
+    .muted { color: var(--muted); }
+    .highlight { color: var(--primary); font-weight: 900; }
+
+    .config-logo-preview {
+      width: 120px; height: 120px; border-radius: 24px; overflow: hidden;
+      background: #ffffff; border: 1px solid var(--line); display: grid; place-items: center;
+      box-shadow: var(--shadow);
+      margin: 0 auto;
+    }
+    .config-logo-preview img { width: 100%; height: 100%; object-fit: contain; }
+
+    .cloud-status {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      margin-top: 10px;
+    }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      background: #eef7f7; color: var(--muted); border: 1px solid var(--line);
+    }
+    .status-pill.ok { background: rgba(21,128,61,.12); color: var(--success); border-color: rgba(21,128,61,.15); }
+    .status-pill.warn { background: rgba(234,88,12,.12); color: var(--warning); border-color: rgba(234,88,12,.15); }
+    .status-pill.danger { background: rgba(220,38,38,.12); color: var(--danger); border-color: rgba(220,38,38,.15); }
+    .helper-box {
+      border: 1px solid var(--line); border-radius: 18px; background: #f8fcfc; padding: 14px;
+    }
+    .helper-box code, .helper-box pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+    }
+    .helper-box pre {
+      white-space: pre-wrap; word-break: break-word; background: #ffffff; border: 1px solid var(--line);
+      padding: 12px; border-radius: 14px; overflow: auto;
+    }
+    textarea.cloud-config {
+      width: 100%; min-height: 170px; padding: 14px 15px; border-radius: 16px;
+      border: 1px solid var(--line); background: white; resize: vertical; outline: none; font: inherit;
+    }
+    textarea.cloud-config:focus {
+      border-color: rgba(20,184,166,.7);
+      box-shadow: 0 0 0 4px rgba(20,184,166,.12);
+    }
+
+
+    .toast {
+      position: fixed; top: 16px; left: 50%; transform: translateX(-50%) translateY(-120px);
+      background: #17353b; color: white; padding: 12px 16px; border-radius: 999px;
+      box-shadow: 0 16px 34px rgba(9,22,28,.24); z-index: 70; transition: .25s ease;
+      max-width: calc(100vw - 28px); text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 640px) {
+      .grid-2, .grid-3, .stock-grid, .btn-row { grid-template-columns: 1fr; }
+      .summary { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .metric { padding: 9px 8px 10px; border-radius: 14px; }
+      .metric .label { font-size: 10px; }
+      .metric .value { font-size: 18px; }
+      .nav { grid-template-columns: repeat(5, 1fr); }
+      .nav button span { font-size: 10px; }
+      .hero h1 { font-size: 24px; }
+    }
+    @media (min-width: 760px) {
+      .modal-backdrop { align-items: center; padding: 18px; }
+      .modal { border-radius: 28px; }
+    }
+    @media print {
+      body { background: white; }
+      .nav, .fab, .no-print, .toast, .modal-backdrop { display: none !important; }
+      .app { max-width: none; padding: 0; }
+      .section { display: none !important; }
+      #reports { display: grid !important; }
+      .card { box-shadow: none; border: 1px solid #d5e1e2; }
+      .hero { position: static; margin: 0 0 12px; background: white; border: 0; }
+    }
+
+    /* ========= AUTH / CLINIC GATE ========= */
+    .gate {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(160deg, #0f766e 0%, #134e4a 60%, #0b3a37 100%);
+      padding: env(safe-area-inset-top) 18px calc(env(safe-area-inset-bottom) + 18px) 18px;
+      overflow-y: auto;
+    }
+    .gate.hidden { display: none; }
+    .gate-card {
+      width: 100%; max-width: 420px;
+      background: #ffffff;
+      border-radius: 24px;
+      padding: 28px 24px;
+      box-shadow: 0 30px 80px rgba(0,0,0,.25);
+      animation: gateIn .35s ease;
+    }
+    @keyframes gateIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .gate-brand {
+      display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 18px;
+    }
+    .gate-logo {
+      width: 64px; height: 64px; border-radius: 18px;
+      background: linear-gradient(135deg, #0f766e, #14b8a6);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 30px; font-weight: 800;
+      box-shadow: 0 12px 30px rgba(15,118,110,.35);
+    }
+    .gate-title { font-size: 20px; font-weight: 800; color: #17353b; text-align: center; margin: 0; }
+    .gate-sub { font-size: 13px; color: #6a8790; text-align: center; margin: 0; }
+    .gate-form { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+    .gate-form label { font-size: 12px; font-weight: 700; color: #17353b; }
+    .gate-form input {
+      width: 100%; padding: 12px 14px; border: 1px solid #dbe9ea;
+      border-radius: 14px; background: #f7fbfb; color: #17353b; font-size: 15px;
+      outline: none; transition: border-color .15s ease, background .15s ease;
+    }
+    .gate-form input:focus { border-color: #0f766e; background: #fff; }
+    .gate-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .gate-btn {
+      width: 100%; padding: 13px 16px; border-radius: 14px; font-weight: 700; font-size: 15px;
+      border: 0; cursor: pointer;
+    }
+    .gate-btn.primary { background: #0f766e; color: #fff; box-shadow: 0 10px 24px rgba(15,118,110,.35); }
+    .gate-btn.primary:hover { background: #115e58; }
+    .gate-btn.ghost { background: transparent; color: #0f766e; }
+    .gate-btn.secondary { background: #e9f8f6; color: #0f766e; }
+    .gate-btn:disabled { opacity: .55; cursor: not-allowed; }
+    .gate-tabs { display: flex; gap: 6px; background: #f1f5f5; padding: 4px; border-radius: 14px; margin-bottom: 14px; }
+    .gate-tabs button {
+      flex: 1; padding: 9px 10px; border-radius: 11px; border: 0; background: transparent;
+      font-size: 13px; font-weight: 700; color: #6a8790; cursor: pointer;
+    }
+    .gate-tabs button.active { background: #fff; color: #0f766e; box-shadow: 0 4px 10px rgba(15,118,110,.12); }
+    .gate-msg { font-size: 13px; padding: 10px 12px; border-radius: 12px; display: none; margin-top: 4px; }
+    .gate-msg.show { display: block; }
+    .gate-msg.error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+    .gate-msg.info { background: #ecfeff; color: #0e7490; border: 1px solid #bae6fd; }
+    .gate-foot { font-size: 11px; color: #95a8ae; text-align: center; margin-top: 14px; }
+    .gate-user-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #f7fbfb; padding: 10px 12px; border-radius: 12px; margin-bottom: 14px;
+      font-size: 12px; color: #17353b;
+    }
+    .gate-user-row strong { font-weight: 700; }
+    .gate-link { background: transparent; border: 0; color: #0f766e; font-weight: 700; font-size: 12px; cursor: pointer; padding: 2px 6px; }
+    .gate-link:hover { text-decoration: underline; }
+
+    .clinic-list { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .clinic-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border: 1px solid #dbe9ea; border-radius: 14px;
+      background: #f7fbfb; cursor: pointer; transition: all .15s ease;
+      text-align: left; width: 100%;
+    }
+    .clinic-item:hover { border-color: #0f766e; background: #ecfdf9; }
+    .clinic-avatar {
+      width: 42px; height: 42px; flex: 0 0 42px; border-radius: 12px;
+      background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff;
+      display: flex; align-items: center; justify-content: center; font-weight: 800;
+    }
+    .clinic-meta { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .clinic-meta strong { color: #17353b; font-size: 14px; font-weight: 700; }
+    .clinic-meta span { color: #6a8790; font-size: 11px; }
+    .clinic-divider { display: flex; align-items: center; gap: 10px; color: #95a8ae; font-size: 11px; margin: 6px 0; text-transform: uppercase; letter-spacing: .08em; }
+    .clinic-divider::before, .clinic-divider::after { content: ''; flex: 1; height: 1px; background: #dbe9ea; }
+
+    .header-user-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: #ecfdf9; color: #0f766e; padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; margin-top: 6px; cursor: pointer; border: 1px solid #cffafe;
+    }
+    .header-user-chip:hover { background: #ccfbf1; }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast"></div>
+
+  <!-- ====== AUTH / CLINIC GATE (bloqueia o app até login + clínica) ====== -->
+  <div class="gate" id="authGate">
+    <div class="gate-card" id="gateCard">
+      <div class="gate-brand">
+        <div class="gate-logo">🧠</div>
+        <h2 class="gate-title">Estoque Teste Psicológico</h2>
+        <p class="gate-sub">Acesso restrito · Faça login para continuar</p>
+      </div>
+      <div id="gateBody"></div>
+      <div class="gate-foot">🔒 Conexão segura via Firebase Authentication</div>
+    </div>
+  </div>
+
+  <div class="app" id="appShell" style="display:none;">
+    <header class="hero">
+      <div class="hero-top">
+        <div class="logo-wrap" id="headerLogoWrap"></div>
+        <div class="hero-clinic" id="headerClinicName">Minha Clínica</div>
+        <h1>Estoque Teste Psicológico</h1>
+        <p>Controle profissional de testes com QR Code, alerta crítico e relatórios.</p>
+      </div>
+      <div class="summary">
+        <div class="metric"><div class="label">Testes cadastrados</div><div class="value" id="metricTests">0</div></div>
+        <div class="metric"><div class="label">Folhas totais</div><div class="value" id="metricSheets">0</div></div>
+        <div class="metric danger" id="metricAlertsCard"><div class="label">Compra imediata</div><div class="value" id="metricAlerts">0</div></div>
+      </div>
+    </header>
+
+    <section class="section active" id="dashboard"></section>
+    <section class="section" id="cadastro"></section>
+    <section class="section" id="reports"></section>
+    <section class="section" id="scanner"></section>
+    <section class="section" id="settings"></section>
+  </div>
+
+  <button class="fab btn-primary no-print" id="fabAdd" title="Novo teste" style="display:none;">＋</button>
+
+  <nav class="nav no-print" id="appNav" style="display:none;">
+    <button class="active" data-target="dashboard">🏠<span>Início</span></button>
+    <button data-target="cadastro">🧪<span>Cadastro</span></button>
+    <button data-target="reports">📄<span>Relatórios</span></button>
+    <button data-target="scanner">📷<span>QR</span></button>
+    <button data-target="settings">⚙️<span>Ajustes</span></button>
+  </nav>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" id="modalContent"></div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       FIREBASE — configuração fixa do projeto
+       ===================================================================== */
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBiDNRcWHp-7IleJJ6Va6qCiYkInvD1eOI",
+      authDomain: "estoquepsico.firebaseapp.com",
+      databaseURL: "https://estoquepsico-default-rtdb.firebaseio.com",
+      projectId: "estoquepsico",
+      storageBucket: "estoquepsico.firebasestorage.app",
+      messagingSenderId: "225844335941",
+      appId: "1:225844335941:web:44b6904113437a1b569a2c"
+    };
+
+    const STORAGE_PREFIX = 'psych-stock-pro-v4';
+    const LEGACY_KEYS = ['psych-stock-pro-v3-cloud', 'psych-stock-mobile-v1'];
+    const ACTIVE_CLINIC_KEY = 'psych-stock-active-clinic';
+    const $ = (selector) => document.querySelector(selector);
+    const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+
+    function buildDefaultState() {
+      return {
+        tests: [
+          { id: crypto.randomUUID(), name: 'BFP', sheetsPerBlock: 25, totalSheets: 24, createdAt: new Date().toISOString() },
+          { id: crypto.randomUUID(), name: 'ETDAH-AD', sheetsPerBlock: 25, totalSheets: 67, createdAt: new Date().toISOString() }
+        ],
+        movements: [],
+        preferences: {
+          clinicName: 'Minha Clínica',
+          logoDataUrl: '',
+          accentColor: '#0f766e'
+        }
+      };
+    }
+
+    /* =====================================================================
+       Estado em memória
+       ===================================================================== */
+    let state = buildDefaultState();
+    let currentSection = 'dashboard';
+    let scannerInstance = null;
+    let firebaseApp = null;
+    let firebaseAuth = null;
+    let firebaseDb = null;
+    let currentUser = null;          // firebase user
+    let userProfile = null;          // documento users/{uid}
+    let activeClinicId = null;       // id da clínica selecionada
+    let activeClinicMeta = null;     // metadados da clínica ativa
+    let cloudSyncTimer = null;
+    let cloudReady = false;
+    let cloudBusy = false;
+    let lastCloudSync = '';
+    let pendingDeepLink = null;
+    let stateUnsubscribe = null;     // listener Firestore do state da clínica
+
+    /* =====================================================================
+       Bootstrap (executado quando os scripts do Firebase carregam)
+       ===================================================================== */
+    document.addEventListener('DOMContentLoaded', () => { renderGateLogin(); });
+    window.addEventListener('load', () => { setTimeout(bootstrapCloud, 80); });
+
+    function storageKeyForClinic(clinicId) {
+      return `${STORAGE_PREFIX}::${clinicId || 'none'}`;
+    }
+
+    function loadLocalStateForClinic(clinicId) {
+      try {
+        const key = storageKeyForClinic(clinicId);
+        const raw = localStorage.getItem(key);
+        if (raw) return normalizeState(JSON.parse(raw));
+      } catch {}
+      return buildDefaultState();
+    }
+
+    function normalizeState(parsed) {
+      parsed = parsed || {};
+      parsed.tests = Array.isArray(parsed.tests) ? parsed.tests : [];
+      parsed.movements = Array.isArray(parsed.movements) ? parsed.movements : [];
+      parsed.preferences = parsed.preferences || {};
+      parsed.preferences.clinicName ??= 'Minha Clínica';
+      parsed.preferences.logoDataUrl ??= '';
+      parsed.preferences.accentColor ??= '#0f766e';
+      return parsed;
+    }
+
+    function saveState() {
+      if (activeClinicId) {
+        try { localStorage.setItem(storageKeyForClinic(activeClinicId), JSON.stringify(state)); } catch {}
+      }
+      scheduleCloudSync();
+    }
+
+    function seedMovementsIfNeeded() {
+      if (state.movements.length) return;
+      const [a, b] = state.tests;
+      if (!a || !b) return;
+      const now = new Date();
+      [1, 4, 10, 19, 34, 52, 73].forEach((daysAgo, i) => {
+        const dt = new Date(now);
+        dt.setDate(now.getDate() - daysAgo);
+        state.movements.push({
+          id: crypto.randomUUID(),
+          testId: i % 2 === 0 ? a.id : b.id,
+          type: 'exit',
+          qtySheets: i % 2 === 0 ? 1 : 2,
+          note: 'Atendimento',
+          timestamp: dt.toISOString(),
+          source: 'manual'
+        });
+      });
+      saveState();
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderDashboard();
+      renderCadastro();
+      renderReports();
+      renderScanner();
+      renderSettings();
+      renderUserChip();
+    }
+
+    function renderUserChip() {
+      const host = $('#headerClinicName');
+      if (!host) return;
+      let chip = $('#headerUserChip');
+      if (!currentUser) { if (chip) chip.remove(); return; }
+      if (!chip) {
+        chip = document.createElement('button');
+        chip.id = 'headerUserChip';
+        chip.className = 'header-user-chip no-print';
+        chip.title = 'Trocar clínica / Sair';
+        chip.onclick = openAccountMenu;
+        host.parentElement.appendChild(chip);
+      }
+      const name = userProfile?.displayName || currentUser.email || 'usuário';
+      chip.innerHTML = `👤 ${escapeHtml(name)} · trocar clínica`;
+    }
+
+    function openAccountMenu() {
+      const clinicas = userProfile?.clinics || [];
+      showModal(`
+        <div class="modal-head">
+          <div>
+            <h3>Conta e clínicas</h3>
+            <p>${escapeHtml(currentUser?.email || '')}</p>
+          </div>
+          <button class="close-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="clinic-list">
+          ${clinicas.length ? clinicas.map(c => `
+            <button class="clinic-item" data-cid="${escapeHtmlAttr(c.id)}">
+              <div class="clinic-avatar">${escapeHtml(getInitials(c.name || 'CL'))}</div>
+              <div class="clinic-meta">
+                <strong>${escapeHtml(c.name || 'Clínica')}</strong>
+                <span>${c.id === activeClinicId ? 'Atual · toque para manter' : 'Trocar para esta clínica'} · ${escapeHtml(c.role || 'membro')}</span>
+              </div>
+            </button>
+          `).join('') : '<div class="empty">Nenhuma clínica vinculada.</div>'}
+        </div>
+        <div class="clinic-divider">ou</div>
+        <div class="inline-actions">
+          <button class="btn-secondary" id="acctNewClinicBtn">➕ Nova clínica</button>
+          <button class="btn-ghost" id="acctJoinClinicBtn">Entrar com código</button>
+          <button class="btn-danger" id="acctLogoutBtn">Sair</button>
+        </div>
+      `);
+      $$('.clinic-item').forEach(btn => btn.onclick = () => {
+        const cid = btn.dataset.cid;
+        closeModal();
+        if (cid && cid !== activeClinicId) switchActiveClinic(cid);
+      });
+      $('#acctNewClinicBtn').onclick = () => { closeModal(); promptCreateClinic(); };
+      $('#acctJoinClinicBtn').onclick = () => { closeModal(); promptJoinClinic(); };
+      $('#acctLogoutBtn').onclick = async () => { closeModal(); await logoutCloud(); };
+    }
+
+    function renderHeader() {
+      const tests = state.tests.length;
+      const sheets = state.tests.reduce((sum, test) => sum + Number(test.totalSheets || 0), 0);
+      const alerts = state.tests.filter(test => test.totalSheets <= test.sheetsPerBlock).length;
+      $('#metricTests').textContent = tests;
+      $('#metricSheets').textContent = sheets;
+      $('#metricAlerts').textContent = alerts;
+      $('#metricAlertsCard')?.classList.toggle('danger', alerts > 0);
+      $('#headerClinicName').textContent = state.preferences.clinicName || 'Minha Clínica';
+      renderHeaderLogo();
+    }
+
+    function renderHeaderLogo() {
+      const wrap = $('#headerLogoWrap');
+      const logo = state.preferences.logoDataUrl;
+      const initials = getInitials(state.preferences.clinicName || 'MC');
+      wrap.innerHTML = logo
+        ? `<img src="${logo}" alt="Logo da clínica" />`
+        : `<div class="logo-fallback">${escapeHtml(initials)}</div>`;
+    }
+
+    function navigate(target) {
+      currentSection = target;
+      $$('.section').forEach(section => section.classList.toggle('active', section.id === target));
+      $$('#appNav button').forEach(btn => btn.classList.toggle('active', btn.dataset.target === target));
+      if (target !== 'scanner') stopScanner();
+      if (target === 'scanner') renderScanner();
+      if (target === 'reports') renderReports();
+      if (target === 'dashboard') renderDashboard();
+      if (target === 'cadastro') renderCadastro();
+      if (target === 'settings') renderSettings();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    $$('#appNav button').forEach(btn => btn.addEventListener('click', () => navigate(btn.dataset.target)));
+    $('#fabAdd').addEventListener('click', () => {
+      navigate('cadastro');
+      setTimeout(() => $('#newTestName')?.focus(), 120);
+    });
+
+    function renderDashboard() {
+      const root = $('#dashboard');
+      const alerts = state.tests.filter(test => test.totalSheets <= test.sheetsPerBlock);
+      root.innerHTML = `
+        ${alerts.length ? `
+          <div class="card panel">
+            <h2 class="panel-title">⚠️ Compra imediata</h2>
+            <p class="panel-sub">Itens com saldo menor ou igual a 1 bloco do respectivo teste.</p>
+            <div class="alert-list">
+              ${alerts.map(test => `
+                <div class="alert-box">
+                  <strong>${escapeHtml(test.name)}</strong>
+                  <div>Saldo atual: <span class="highlight">${test.totalSheets} folhas</span> · limite crítico: ${test.sheetsPerBlock} folhas</div>
+                </div>`).join('')}
+            </div>
+          </div>` : ''}
+
+        <div class="stack">
+          ${state.tests.length ? state.tests.map(renderTestCard).join('') : `<div class="empty">Nenhum teste cadastrado ainda. Use o botão ＋ para adicionar o primeiro item.</div>`}
+        </div>
+      `;
+      bindDashboardEvents();
+    }
+
+    function renderTestCard(test) {
+      const critical = test.totalSheets <= test.sheetsPerBlock;
+      const fullBlocks = Math.floor(test.totalSheets / test.sheetsPerBlock);
+      const remainder = test.totalSheets % test.sheetsPerBlock;
+      const blockEquivalent = (test.totalSheets / test.sheetsPerBlock).toFixed(2);
+      return `
+        <article class="card test-card" data-id="${test.id}">
+          <div class="topline">
+            <div>
+              <h3 class="test-name">${escapeHtml(test.name)}</h3>
+              <div class="test-meta">1 bloco = ${test.sheetsPerBlock} folhas</div>
+            </div>
+            <span class="badge ${critical ? 'warn' : 'ok'}">${critical ? 'Compra imediata' : 'Estoque ok'}</span>
+          </div>
+          <div class="stock-grid">
+            <div>
+              <div class="stock-caption">Saldo total</div>
+              <div class="stock-value">${test.totalSheets}</div>
+              <div class="stock-note">folhas disponíveis</div>
+            </div>
+            <div>
+              <div class="stock-caption">Conversão automática</div>
+              <div class="stock-value">${blockEquivalent}</div>
+              <div class="stock-note">${fullBlocks} bloco(s) completo(s) + ${remainder} folha(s)</div>
+            </div>
+          </div>
+          <button class="cta-main action-quick-out" data-id="${test.id}">Dar baixa · 1 folha</button>
+          <div class="btn-row">
+            <button class="btn-secondary action-custom-out" data-id="${test.id}">Baixa personalizada</button>
+            <button class="btn-ghost action-entry" data-id="${test.id}">Entrada em blocos</button>
+            <button class="btn-ghost action-qr" data-id="${test.id}">QR da gaveta</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function bindDashboardEvents() {
+      $$('.action-quick-out').forEach(btn => btn.onclick = () => quickOut(btn.dataset.id, 1));
+      $$('.action-custom-out').forEach(btn => btn.onclick = () => openMovementModal(btn.dataset.id, 'exit'));
+      $$('.action-entry').forEach(btn => btn.onclick = () => openMovementModal(btn.dataset.id, 'entry'));
+      $$('.action-qr').forEach(btn => btn.onclick = () => openQrModal(btn.dataset.id));
+    }
+
+    function renderCadastro() {
+      const root = $('#cadastro');
+      root.innerHTML = `
+        <div class="card panel">
+          <h2 class="panel-title">Novo teste</h2>
+          <p class="panel-sub">Cadastre quantos testes quiser e defina o bloco padrão de cada um.</p>
+          <form class="form" id="newTestForm" style="margin-top:14px;">
+            <div class="field">
+              <label>Nome do teste</label>
+              <input id="newTestName" name="name" placeholder="Ex.: BPA, TDE-II, WISC" required />
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label>Folhas por bloco</label>
+                <input name="sheetsPerBlock" type="number" min="1" step="1" value="25" required />
+              </div>
+              <div class="field">
+                <label>Blocos iniciais</label>
+                <input name="initialBlocks" type="number" min="0" step="1" value="1" required />
+              </div>
+            </div>
+            <button class="btn-primary btn-full" type="submit">Cadastrar teste</button>
+          </form>
+        </div>
+
+        <div class="card panel">
+          <h2 class="panel-title">Itens cadastrados</h2>
+          <p class="panel-sub">Reposição, baixa, QR Code e remoção rápida.</p>
+          <div class="stack" style="margin-top:14px;">
+            ${state.tests.length ? state.tests.map(test => `
+              <div class="card panel" style="padding:14px; box-shadow:none;">
+                <div class="topline">
+                  <div>
+                    <strong>${escapeHtml(test.name)}</strong>
+                    <div class="small muted">Saldo ${test.totalSheets} folhas · bloco padrão ${test.sheetsPerBlock}</div>
+                  </div>
+                  <span class="badge ${test.totalSheets <= test.sheetsPerBlock ? 'warn' : 'ok'}">${test.totalSheets <= test.sheetsPerBlock ? 'Crítico' : 'Ok'}</span>
+                </div>
+                <div class="inline-actions" style="margin-top:12px;">
+                  <button class="btn-secondary action-entry" data-id="${test.id}">Entrada</button>
+                  <button class="btn-ghost action-custom-out" data-id="${test.id}">Baixa</button>
+                  <button class="btn-ghost action-qr" data-id="${test.id}">QR</button>
+                  <button class="btn-danger action-delete" data-id="${test.id}">Excluir</button>
+                </div>
+              </div>
+            `).join('') : `<div class="empty">Cadastre ao menos um teste para começar.</div>`}
+          </div>
+        </div>
+      `;
+
+      $('#newTestForm').onsubmit = handleNewTestSubmit;
+      $$('.action-entry').forEach(btn => btn.onclick = () => openMovementModal(btn.dataset.id, 'entry'));
+      $$('.action-custom-out').forEach(btn => btn.onclick = () => openMovementModal(btn.dataset.id, 'exit'));
+      $$('.action-qr').forEach(btn => btn.onclick = () => openQrModal(btn.dataset.id));
+      $$('.action-delete').forEach(btn => btn.onclick = () => removeTest(btn.dataset.id));
+    }
+
+    function handleNewTestSubmit(event) {
+      event.preventDefault();
+      const fd = new FormData(event.target);
+      const name = String(fd.get('name') || '').trim();
+      const sheetsPerBlock = Number(fd.get('sheetsPerBlock'));
+      const initialBlocks = Number(fd.get('initialBlocks'));
+      if (!name || sheetsPerBlock < 1 || initialBlocks < 0) {
+        toast('Preencha os campos corretamente.');
+        return;
+      }
+      const test = {
+        id: crypto.randomUUID(),
+        name,
+        sheetsPerBlock,
+        totalSheets: sheetsPerBlock * initialBlocks,
+        createdAt: new Date().toISOString()
+      };
+      state.tests.unshift(test);
+      if (initialBlocks > 0) {
+        state.movements.unshift({
+          id: crypto.randomUUID(),
+          testId: test.id,
+          type: 'entry',
+          qtySheets: test.totalSheets,
+          blocksInput: initialBlocks,
+          note: 'Cadastro inicial',
+          timestamp: new Date().toISOString(),
+          source: 'manual'
+        });
+      }
+      saveState();
+      renderAll();
+      navigate('dashboard');
+      event.target.reset();
+      toast('Teste cadastrado com sucesso.');
+    }
+
+    function renderReports() {
+      const root = $('#reports');
+      const stockRows = state.tests.map(test => `
+        <tr>
+          <td>${escapeHtml(test.name)}</td>
+          <td>${test.sheetsPerBlock}</td>
+          <td>${test.totalSheets}</td>
+          <td>${(test.totalSheets / test.sheetsPerBlock).toFixed(2)}</td>
+          <td>${test.totalSheets <= test.sheetsPerBlock ? 'Compra imediata' : 'Ok'}</td>
+        </tr>
+      `).join('');
+
+      const monthlyRows = aggregateMonthlyConsumption().map(row => `
+        <tr>
+          <td>${row.month}</td>
+          <td>${escapeHtml(row.testName)}</td>
+          <td>${row.total}</td>
+        </tr>
+      `).join('');
+
+      const recentRows = state.movements
+        .slice()
+        .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+        .slice(0, 30)
+        .map(move => {
+          const test = state.tests.find(item => item.id === move.testId);
+          return `
+            <tr>
+              <td>${formatDateTime(move.timestamp)}</td>
+              <td>${escapeHtml(test?.name || 'Item removido')}</td>
+              <td>${move.type === 'entry' ? 'Entrada' : 'Baixa'}</td>
+              <td>${move.qtySheets} folhas${move.blocksInput ? ` (${move.blocksInput} bloco(s))` : ''}</td>
+              <td>${escapeHtml(move.note || '—')}</td>
+            </tr>
+          `;
+        }).join('');
+
+      root.innerHTML = `
+        <div class="card panel">
+          <h2 class="panel-title">Resumo atual do estoque</h2>
+          <p class="panel-sub">Tabela pronta para visualização, impressão e exportação.</p>
+          <div class="inline-actions no-print" style="margin-top:14px;">
+            <button class="btn-primary" id="printReport">Imprimir / Salvar em PDF</button>
+            <button class="btn-ghost" id="exportCsv">Exportar CSV</button>
+            <button class="btn-ghost" id="exportJsonBackup">Backup JSON</button>
+          </div>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead><tr><th>Teste</th><th>Folhas por bloco</th><th>Saldo</th><th>Equiv. blocos</th><th>Status</th></tr></thead>
+              <tbody>${stockRows || `<tr><td colspan="5">Sem itens cadastrados.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <h2 class="panel-title">Consumo mensal</h2>
+          <p class="panel-sub">Consolidado por mês e por teste.</p>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead><tr><th>Mês</th><th>Teste</th><th>Folhas consumidas</th></tr></thead>
+              <tbody>${monthlyRows || `<tr><td colspan="3">Ainda não há consumo registrado.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <h2 class="panel-title">Últimos lançamentos</h2>
+          <p class="panel-sub">Auditoria rápida das movimentações mais recentes.</p>
+          <div class="table-wrap" style="margin-top:12px;">
+            <table>
+              <thead><tr><th>Data</th><th>Teste</th><th>Tipo</th><th>Quantidade</th><th>Observação</th></tr></thead>
+              <tbody>${recentRows || `<tr><td colspan="5">Nenhum lançamento registrado.</td></tr>`}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      $('#printReport').onclick = () => window.print();
+      $('#exportCsv').onclick = exportCsv;
+      $('#exportJsonBackup').onclick = exportJsonBackup;
+    }
+
+    function renderScanner() {
+      const root = $('#scanner');
+      root.innerHTML = `
+        <div class="card panel">
+          <h2 class="panel-title">Leitura de QR Code</h2>
+          <p class="panel-sub">Escaneie o QR da gaveta para abrir direto a tela de baixa do teste.</p>
+          <div id="reader" style="margin-top:14px;"></div>
+          <div class="inline-actions no-print" style="margin-top:14px;">
+            <button class="btn-primary" id="startScanner">Iniciar câmera</button>
+            <button class="btn-ghost" id="stopScanner">Parar</button>
+          </div>
+        </div>
+
+        <div class="card panel">
+          <h2 class="panel-title">Abrir código manualmente</h2>
+          <p class="panel-sub">Cole o link ou o identificador do QR Code.</p>
+          <div class="form" style="margin-top:14px;">
+            <div class="field">
+              <label>Código do QR</label>
+              <input id="manualQrValue" placeholder="Cole aqui o link ou o ID" />
+            </div>
+            <button class="btn-secondary btn-full" id="openQrValue">Abrir teste</button>
+          </div>
+        </div>
+      `;
+
+      $('#startScanner').onclick = startScanner;
+      $('#stopScanner').onclick = stopScanner;
+      $('#openQrValue').onclick = () => handleScannedText($('#manualQrValue').value.trim());
+    }
+
+    function renderSettings() {
+      const root = $('#settings');
+      const logo = state.preferences.logoDataUrl;
+      const authReady = cloudReady && !!currentUser;
+      const clinics = userProfile?.clinics || [];
+      root.innerHTML = `
+        <div class="card panel">
+          <h2 class="panel-title">Identidade da clínica</h2>
+          <p class="panel-sub">O nome e o logo aparecem no topo do app para esta clínica específica.</p>
+          <form class="form" id="preferencesForm" style="margin-top:14px;">
+            <div class="config-logo-preview">
+              ${logo ? `<img src="${logo}" alt="Logo atual" />` : `<div class="logo-fallback">${escapeHtml(getInitials(state.preferences.clinicName || 'MC'))}</div>`}
+            </div>
+            <div class="field">
+              <label>Nome da clínica</label>
+              <input name="clinicName" value="${escapeHtmlAttr(state.preferences.clinicName || '')}" placeholder="Ex.: Clínica Horizonte" />
+            </div>
+            <div class="field">
+              <label>Logo da clínica</label>
+              <input id="logoInput" type="file" accept="image/*" />
+            </div>
+            <div class="inline-actions">
+              <button class="btn-primary" type="submit">Salvar identidade visual</button>
+              <button class="btn-ghost" type="button" id="removeLogoBtn">Remover logo</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card panel">
+          <h2 class="panel-title">Conta e clínicas</h2>
+          <p class="panel-sub">Você pode estar vinculado a várias clínicas. Cada clínica tem seus próprios dados, totalmente isolados.</p>
+          <div class="cloud-status">
+            <span class="status-pill ${cloudReady ? 'ok' : 'warn'}">${cloudReady ? 'Firebase conectado' : 'Firebase ainda não conectado'}</span>
+            <span class="status-pill ${authReady ? 'ok' : 'danger'}">${authReady ? `Logado: ${escapeHtml(currentUser?.email || '')}` : 'Sem login ativo'}</span>
+            <span class="status-pill ${activeClinicId ? 'ok' : 'warn'}">${activeClinicId ? `Clínica ativa: ${escapeHtml(activeClinicMeta?.name || state.preferences.clinicName || '')}` : 'Sem clínica selecionada'}</span>
+          </div>
+          <div class="clinic-list" style="margin-top:14px;">
+            ${clinics.length ? clinics.map(c => `
+              <button class="clinic-item" data-cid="${escapeHtmlAttr(c.id)}">
+                <div class="clinic-avatar">${escapeHtml(getInitials(c.name || 'CL'))}</div>
+                <div class="clinic-meta">
+                  <strong>${escapeHtml(c.name || 'Clínica')}</strong>
+                  <span>${c.id === activeClinicId ? 'Clínica atual' : 'Trocar para esta clínica'} · ${escapeHtml(c.role || 'membro')} · ID: ${escapeHtml(c.id)}</span>
+                </div>
+              </button>
+            `).join('') : '<div class="empty">Nenhuma clínica vinculada.</div>'}
+          </div>
+          <div class="inline-actions" style="margin-top:14px;">
+            <button class="btn-secondary" id="newClinicBtn">➕ Criar nova clínica</button>
+            <button class="btn-ghost" id="joinClinicBtn">Entrar em clínica existente</button>
+            <button class="btn-ghost" id="copyClinicIdBtn">Copiar ID da clínica atual</button>
+            <button class="btn-ghost" id="syncNowBtn">Sincronizar agora</button>
+            <button class="btn-danger" id="logoutBtn">Sair da conta</button>
+          </div>
+          ${lastCloudSync ? `<div class="small muted" style="margin-top:10px;">Última sincronização: ${formatDateTime(lastCloudSync)}.</div>` : ''}
+        </div>
+
+        <div class="card panel">
+          <h2 class="panel-title">Segurança e backup</h2>
+          <p class="panel-sub">Exporte ou recupere uma cópia do banco local desta clínica.</p>
+          <div class="inline-actions" style="margin-top:14px;">
+            <button class="btn-secondary" id="settingsExportBackup">Exportar backup JSON</button>
+          </div>
+          <div class="form" style="margin-top:14px;">
+            <div class="field">
+              <label>Restaurar backup</label>
+              <input id="restoreBackupInput" type="file" accept="application/json,.json" />
+            </div>
+          </div>
+        </div>
+      `;
+
+      $('#preferencesForm').onsubmit = savePreferences;
+      $('#removeLogoBtn').onclick = removeLogo;
+      $('#settingsExportBackup').onclick = exportJsonBackup;
+      $('#restoreBackupInput').onchange = restoreJsonBackup;
+      $('#newClinicBtn').onclick = () => promptCreateClinic();
+      $('#joinClinicBtn').onclick = () => promptJoinClinic();
+      $('#copyClinicIdBtn').onclick = async () => {
+        if (!activeClinicId) return toast('Nenhuma clínica ativa.');
+        try { await navigator.clipboard.writeText(activeClinicId); toast('ID da clínica copiado.'); }
+        catch { toast(`ID: ${activeClinicId}`); }
+      };
+      $('#syncNowBtn').onclick = () => syncCloudState(true);
+      $('#logoutBtn').onclick = () => logoutCloud();
+      $$('.clinic-item').forEach(btn => btn.onclick = () => {
+        const cid = btn.dataset.cid;
+        if (cid && cid !== activeClinicId) switchActiveClinic(cid);
+      });
+    }
+
+    async function savePreferences(event) {
+      event.preventDefault();
+      const fd = new FormData(event.target);
+      const clinicName = String(fd.get('clinicName') || '').trim() || 'Minha Clínica';
+      state.preferences.clinicName = clinicName;
+      const file = $('#logoInput')?.files?.[0];
+      if (file) {
+        try {
+          state.preferences.logoDataUrl = await readFileAsDataUrl(file);
+        } catch {
+          toast('Não foi possível processar o logo selecionado.');
+          return;
+        }
+      }
+      saveState();
+      renderAll();
+      toast('Identidade visual atualizada.');
+    }
+
+    function removeLogo() {
+      state.preferences.logoDataUrl = '';
+      saveState();
+      renderAll();
+      toast('Logo removido do topo do app.');
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+
+    /* =====================================================================
+       FIREBASE BOOTSTRAP
+       ===================================================================== */
+    async function bootstrapCloud(showToast = false) {
+      try {
+        if (!window.firebase) throw new Error('sdk');
+        const appName = `estoque-psicologico-${FIREBASE_CONFIG.projectId || 'app'}`;
+        firebaseApp = firebase.apps.find(app => app.name === appName)
+          || firebase.initializeApp(FIREBASE_CONFIG, appName);
+        firebaseAuth = firebaseApp.auth();
+        firebaseDb = firebaseApp.firestore();
+        if (!bootstrapCloud._authBound) {
+          bootstrapCloud._authBound = true;
+          firebaseAuth.onAuthStateChanged((user) => { handleAuthStateChanged(user); });
+        }
+        cloudReady = true;
+        return true;
+      } catch (error) {
+        console.error('[bootstrapCloud]', error);
+        cloudReady = false;
+        if (showToast) toast('Falha ao conectar com o Firebase.');
+        return false;
+      }
+    }
+
+    function renderSettingsIfVisible() {
+      if (currentSection === 'settings') renderSettings();
+    }
+
+    /* =====================================================================
+       AUTH STATE → controla o GATE de login + seleção de clínica
+       ===================================================================== */
+    async function handleAuthStateChanged(user) {
+      currentUser = user || null;
+      if (!user) {
+        teardownClinicListener();
+        userProfile = null;
+        activeClinicId = null;
+        activeClinicMeta = null;
+        showAppShell(false);
+        renderGateLogin();
+        return;
+      }
+      try {
+        userProfile = await ensureUserProfile(user);
+        renderGateLoading('Carregando suas clínicas…');
+        // Decide qual clínica abrir
+        const remembered = localStorage.getItem(ACTIVE_CLINIC_KEY);
+        const clinics = userProfile.clinics || [];
+        if (clinics.length === 0) {
+          renderGateClinicChooser();
+        } else if (remembered && clinics.find(c => c.id === remembered)) {
+          await activateClinic(remembered);
+        } else if (clinics.length === 1) {
+          await activateClinic(clinics[0].id);
+        } else {
+          renderGateClinicChooser();
+        }
+      } catch (error) {
+        console.error('[handleAuthStateChanged]', error);
+        renderGateError('Não foi possível carregar seu perfil. Verifique sua conexão e tente novamente.');
+      }
+    }
+
+    function showAppShell(show) {
+      $('#authGate').classList.toggle('hidden', !!show);
+      $('#appShell').style.display = show ? '' : 'none';
+      $('#appNav').style.display = show ? '' : 'none';
+      $('#fabAdd').style.display = show ? '' : 'none';
+    }
+
+    /* =====================================================================
+       PERFIL DO USUÁRIO + CLÍNICAS (Firestore)
+         users/{uid} = { email, displayName, clinics: [{id,name,role}], createdAt }
+         clinics/{clinicId} = { name, ownerUid, members: { uid: role }, createdAt }
+         clinics/{clinicId}/data/state = { payload: {tests, movements, preferences}, updatedAt }
+       ===================================================================== */
+    async function ensureUserProfile(user) {
+      const ref = firebaseDb.collection('users').doc(user.uid);
+      const snap = await ref.get();
+      if (snap.exists) {
+        const data = snap.data() || {};
+        data.clinics = Array.isArray(data.clinics) ? data.clinics : [];
+        return data;
+      }
+      const profile = {
+        email: user.email || '',
+        displayName: (user.email || '').split('@')[0] || 'Usuário',
+        clinics: [],
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      };
+      await ref.set(profile, { merge: true });
+      return profile;
+    }
+
+    async function refreshUserProfile() {
+      if (!currentUser) return;
+      const snap = await firebaseDb.collection('users').doc(currentUser.uid).get();
+      const data = snap.exists ? (snap.data() || {}) : { clinics: [] };
+      data.clinics = Array.isArray(data.clinics) ? data.clinics : [];
+      userProfile = data;
+      renderUserChip();
+    }
+
+    async function activateClinic(clinicId) {
+      if (!cloudReady || !currentUser || !clinicId) return;
+      teardownClinicListener();
+      try {
+        // Verifica se o usuário tem acesso a esta clínica
+        const clinicRef = firebaseDb.collection('clinics').doc(clinicId);
+        const cSnap = await clinicRef.get();
+        if (!cSnap.exists) throw new Error('clinic-not-found');
+        const cdata = cSnap.data() || {};
+        const members = cdata.members || {};
+        if (!members[currentUser.uid]) throw new Error('no-access');
+
+        activeClinicId = clinicId;
+        activeClinicMeta = { id: clinicId, name: cdata.name || 'Clínica', role: members[currentUser.uid] };
+        localStorage.setItem(ACTIVE_CLINIC_KEY, clinicId);
+
+        // Carrega state da clínica (cache local imediato + Firestore depois)
+        state = loadLocalStateForClinic(clinicId);
+        await hydrateClinicState();
+        attachClinicListener();
+
+        showAppShell(true);
+        renderAll();
+        navigate(currentSection || 'dashboard');
+        if (pendingDeepLink) { handleDeepLink(); pendingDeepLink = null; }
+        toast(`Clínica ativa: ${activeClinicMeta.name}`);
+      } catch (error) {
+        console.error('[activateClinic]', error);
+        if (String(error.message).includes('no-access')) {
+          toast('Você não tem acesso a essa clínica.');
+          // Remove clínica fantasma do perfil
+          const updated = (userProfile?.clinics || []).filter(c => c.id !== clinicId);
+          if (userProfile) userProfile.clinics = updated;
+          if (currentUser) {
+            try { await firebaseDb.collection('users').doc(currentUser.uid).set({ clinics: updated }, { merge: true }); } catch {}
+          }
+        } else if (String(error.message).includes('clinic-not-found')) {
+          toast('Clínica não encontrada (pode ter sido removida).');
+          const updated = (userProfile?.clinics || []).filter(c => c.id !== clinicId);
+          if (userProfile) userProfile.clinics = updated;
+          if (currentUser) {
+            try { await firebaseDb.collection('users').doc(currentUser.uid).set({ clinics: updated }, { merge: true }); } catch {}
+          }
+        } else {
+          toast('Não foi possível abrir a clínica.');
+        }
+        localStorage.removeItem(ACTIVE_CLINIC_KEY);
+        renderGateClinicChooser();
+      }
+    }
+
+    async function switchActiveClinic(clinicId) {
+      if (!clinicId || clinicId === activeClinicId) return;
+      teardownClinicListener();
+      activeClinicId = null;
+      showAppShell(false);
+      renderGateLoading('Trocando clínica…');
+      await activateClinic(clinicId);
+    }
+
+    function getClinicStateRef() {
+      if (!cloudReady || !currentUser || !activeClinicId || !firebaseDb) throw new Error('cloud-not-ready');
+      return firebaseDb.collection('clinics').doc(activeClinicId).collection('data').doc('state');
+    }
+
+    async function hydrateClinicState() {
+      try {
+        const ref = getClinicStateRef();
+        const snap = await ref.get();
+        if (snap.exists && snap.data()?.payload) {
+          const remote = normalizeState(snap.data().payload);
+          state = remote;
+          if (activeClinicMeta?.name) state.preferences.clinicName = activeClinicMeta.name;
+          try { localStorage.setItem(storageKeyForClinic(activeClinicId), JSON.stringify(state)); } catch {}
+          lastCloudSync = new Date().toISOString();
+        } else {
+          // primeira vez: usa default + nome da clínica + faz seed e salva
+          state = buildDefaultState();
+          state.preferences.clinicName = activeClinicMeta?.name || state.preferences.clinicName;
+          seedMovementsIfNeeded();
+          await pushStateToCloud(true);
+        }
+      } catch (error) {
+        console.error('[hydrateClinicState]', error);
+      }
+    }
+
+    function attachClinicListener() {
+      try {
+        const ref = getClinicStateRef();
+        stateUnsubscribe = ref.onSnapshot((snap) => {
+          if (cloudBusy) return; // ignora eco da própria escrita
+          if (!snap.exists) return;
+          const payload = snap.data()?.payload;
+          if (!payload || !Array.isArray(payload.tests)) return;
+          state = normalizeState(payload);
+          try { localStorage.setItem(storageKeyForClinic(activeClinicId), JSON.stringify(state)); } catch {}
+          lastCloudSync = new Date().toISOString();
+          renderAll();
+        }, (err) => console.error('[clinic-snapshot]', err));
+      } catch (error) { console.error('[attachClinicListener]', error); }
+    }
+
+    function teardownClinicListener() {
+      if (stateUnsubscribe) { try { stateUnsubscribe(); } catch {} stateUnsubscribe = null; }
+    }
+
+    async function pushStateToCloud(force = false) {
+      if (!cloudReady || !currentUser || !activeClinicId) return false;
+      if (cloudBusy && !force) return false;
+      cloudBusy = true;
+      try {
+        const payload = JSON.parse(JSON.stringify(state));
+        await getClinicStateRef().set({
+          payload,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+          updatedBy: currentUser.uid
+        }, { merge: true });
+        // Atualiza nome da clínica se mudou
+        const clinicName = payload.preferences?.clinicName || 'Clínica';
+        if (activeClinicMeta && activeClinicMeta.name !== clinicName) {
+          activeClinicMeta.name = clinicName;
+          await firebaseDb.collection('clinics').doc(activeClinicId).set({ name: clinicName }, { merge: true });
+          await syncClinicNameInProfile(activeClinicId, clinicName);
+        }
+        lastCloudSync = new Date().toISOString();
+        renderSettingsIfVisible();
+        return true;
+      } catch (error) {
+        console.error('[pushStateToCloud]', error);
+        return false;
+      } finally {
+        setTimeout(() => { cloudBusy = false; }, 200);
+      }
+    }
+
+    async function syncClinicNameInProfile(clinicId, name) {
+      if (!userProfile) return;
+      const list = (userProfile.clinics || []).map(c => c.id === clinicId ? { ...c, name } : c);
+      userProfile.clinics = list;
+      await firebaseDb.collection('users').doc(currentUser.uid).set({ clinics: list }, { merge: true });
+      renderUserChip();
+    }
+
+    function scheduleCloudSync() {
+      if (!cloudReady || !currentUser || !activeClinicId) return;
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(() => { pushStateToCloud(); }, 700);
+    }
+
+    async function syncCloudState(showToastMsg = false) {
+      if (!cloudReady) { const ok = await bootstrapCloud(showToastMsg); if (!ok) return; }
+      if (!currentUser) { toast('Faça login para sincronizar.'); return; }
+      if (!activeClinicId) { toast('Selecione uma clínica primeiro.'); return; }
+      const ok = await pushStateToCloud(true);
+      if (showToastMsg) toast(ok ? 'Sincronização concluída.' : 'Falha ao sincronizar agora.');
+    }
+
+    /* =====================================================================
+       AUTENTICAÇÃO — LOGIN, CADASTRO, RESET, LOGOUT
+       ===================================================================== */
+    async function loginWithEmail(email, password) {
+      if (!email || !password) { setGateError('Informe e-mail e senha.'); return false; }
+      if (!cloudReady) { const ok = await bootstrapCloud(true); if (!ok) { setGateError('Serviço indisponível. Tente novamente.'); return false; } }
+      try {
+        setGateBusy(true);
+        await firebaseAuth.signInWithEmailAndPassword(email, password);
+        return true;
+      } catch (error) {
+        console.error('[login]', error);
+        const map = {
+          'auth/invalid-email': 'E-mail inválido.',
+          'auth/user-not-found': 'Usuário não encontrado.',
+          'auth/wrong-password': 'Senha incorreta.',
+          'auth/invalid-credential': 'E-mail ou senha incorretos.',
+          'auth/too-many-requests': 'Muitas tentativas. Tente novamente em alguns minutos.',
+          'auth/network-request-failed': 'Sem conexão com a internet.'
+        };
+        setGateError(map[error.code] || 'Não foi possível entrar.');
+        return false;
+      } finally { setGateBusy(false); }
+    }
+
+    async function registerWithEmail(email, password, displayName) {
+      if (!email || !password) { setGateError('Informe e-mail e senha.'); return false; }
+      if (password.length < 6) { setGateError('A senha precisa ter pelo menos 6 caracteres.'); return false; }
+      if (!cloudReady) { const ok = await bootstrapCloud(true); if (!ok) { setGateError('Serviço indisponível. Tente novamente.'); return false; } }
+      try {
+        setGateBusy(true);
+        const cred = await firebaseAuth.createUserWithEmailAndPassword(email, password);
+        if (displayName) {
+          try { await cred.user.updateProfile({ displayName }); } catch {}
+        }
+        await firebaseDb.collection('users').doc(cred.user.uid).set({
+          email: cred.user.email,
+          displayName: displayName || (cred.user.email || '').split('@')[0],
+          clinics: [],
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        return true;
+      } catch (error) {
+        console.error('[register]', error);
+        const map = {
+          'auth/email-already-in-use': 'Este e-mail já está cadastrado. Use “Entrar”.',
+          'auth/invalid-email': 'E-mail inválido.',
+          'auth/weak-password': 'Senha muito fraca (mínimo 6 caracteres).',
+          'auth/network-request-failed': 'Sem conexão com a internet.'
+        };
+        setGateError(map[error.code] || 'Não foi possível criar a conta.');
+        return false;
+      } finally { setGateBusy(false); }
+    }
+
+    async function sendPasswordReset(email) {
+      if (!email) { setGateError('Digite seu e-mail para receber o link de redefinição.'); return; }
+      if (!cloudReady) await bootstrapCloud();
+      try {
+        await firebaseAuth.sendPasswordResetEmail(email);
+        setGateInfo(`Enviamos um link de redefinição para ${email}.`);
+      } catch (error) {
+        console.error('[reset]', error);
+        setGateError('Não foi possível enviar o e-mail. Verifique o endereço.');
+      }
+    }
+
+    async function logoutCloud() {
+      if (!firebaseAuth) return;
+      try {
+        teardownClinicListener();
+        await firebaseAuth.signOut();
+        localStorage.removeItem(ACTIVE_CLINIC_KEY);
+        toast('Sessão encerrada.');
+      } catch (error) {
+        console.error('[logout]', error);
+        toast('Não foi possível sair agora.');
+      }
+    }
+
+    /* =====================================================================
+       CRIAR / ENTRAR EM CLÍNICA
+       ===================================================================== */
+    async function createClinic(name) {
+      if (!cloudReady || !currentUser) return null;
+      const clean = String(name || '').trim();
+      if (!clean) throw new Error('name-required');
+      const ref = firebaseDb.collection('clinics').doc();
+      const clinicId = ref.id;
+      await ref.set({
+        name: clean,
+        ownerUid: currentUser.uid,
+        members: { [currentUser.uid]: 'owner' },
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      // Atualiza users/{uid}.clinics
+      const updated = [...(userProfile?.clinics || []), { id: clinicId, name: clean, role: 'owner' }];
+      await firebaseDb.collection('users').doc(currentUser.uid).set({ clinics: updated }, { merge: true });
+      userProfile = { ...(userProfile || {}), clinics: updated };
+      return clinicId;
+    }
+
+    async function joinClinicById(clinicId) {
+      if (!cloudReady || !currentUser) return false;
+      const clean = String(clinicId || '').trim();
+      if (!clean) throw new Error('id-required');
+      const ref = firebaseDb.collection('clinics').doc(clean);
+      const snap = await ref.get();
+      if (!snap.exists) throw new Error('not-found');
+      const data = snap.data() || {};
+      const members = data.members || {};
+      if (!members[currentUser.uid]) {
+        // Entra como membro padrão
+        await ref.set({ members: { ...members, [currentUser.uid]: 'member' } }, { merge: true });
+      }
+      const updated = [...(userProfile?.clinics || []).filter(c => c.id !== clean), { id: clean, name: data.name || 'Clínica', role: members[currentUser.uid] || 'member' }];
+      await firebaseDb.collection('users').doc(currentUser.uid).set({ clinics: updated }, { merge: true });
+      userProfile = { ...(userProfile || {}), clinics: updated };
+      return clean;
+    }
+
+    function promptCreateClinic() {
+      const name = prompt('Nome da nova clínica:');
+      if (!name) return;
+      createClinic(name).then(async (cid) => {
+        if (cid) { toast('Clínica criada.'); await switchActiveClinic(cid); }
+      }).catch(err => {
+        console.error(err);
+        toast('Não foi possível criar a clínica.');
+      });
+    }
+
+    function promptJoinClinic() {
+      const id = prompt('Cole o ID da clínica para entrar:');
+      if (!id) return;
+      joinClinicById(id.trim()).then(async (cid) => {
+        if (cid) { toast('Você entrou na clínica.'); await switchActiveClinic(cid); }
+      }).catch(err => {
+        console.error(err);
+        toast(err.message === 'not-found' ? 'Clínica não encontrada.' : 'Não foi possível entrar na clínica.');
+      });
+    }
+
+    /* =====================================================================
+       GATE UI — telas dentro do overlay #authGate
+       ===================================================================== */
+    function setGateBusy(busy) {
+      $$('#gateBody button').forEach(b => b.disabled = busy);
+      $$('#gateBody input').forEach(i => i.disabled = busy);
+    }
+    function setGateError(msg) {
+      const el = $('#gateMsg');
+      if (!el) { alert(msg); return; }
+      el.textContent = msg;
+      el.className = 'gate-msg show error';
+    }
+    function setGateInfo(msg) {
+      const el = $('#gateMsg');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = 'gate-msg show info';
+    }
+    function clearGateMsg() {
+      const el = $('#gateMsg');
+      if (el) el.className = 'gate-msg';
+    }
+
+    function renderGateLoading(msg) {
+      $('#authGate').classList.remove('hidden');
+      $('#appShell').style.display = 'none';
+      $('#gateBody').innerHTML = `
+        <div style="text-align:center; padding: 22px 0; color:#6a8790;">
+          <div style="font-size:28px;">⏳</div>
+          <div style="margin-top:10px; font-size:14px;">${escapeHtml(msg || 'Carregando…')}</div>
+        </div>`;
+    }
+
+    function renderGateError(msg) {
+      $('#authGate').classList.remove('hidden');
+      $('#appShell').style.display = 'none';
+      $('#gateBody').innerHTML = `
+        <div class="gate-msg show error" style="display:block;">${escapeHtml(msg)}</div>
+        <div class="gate-actions" style="margin-top:14px;">
+          <button class="gate-btn primary" id="gateRetryBtn">Tentar de novo</button>
+          <button class="gate-btn ghost" id="gateLogoutBtn">Sair e voltar ao login</button>
+        </div>`;
+      $('#gateRetryBtn').onclick = () => handleAuthStateChanged(currentUser);
+      $('#gateLogoutBtn').onclick = () => logoutCloud();
+    }
+
+    function renderGateLogin(initialMode = 'login') {
+      $('#authGate').classList.remove('hidden');
+      $('#appShell').style.display = 'none';
+      let mode = initialMode;
+      function paint() {
+        const isLogin = mode === 'login';
+        $('#gateBody').innerHTML = `
+          <div class="gate-tabs">
+            <button data-m="login" class="${isLogin ? 'active' : ''}">Entrar</button>
+            <button data-m="register" class="${!isLogin ? 'active' : ''}">Criar conta</button>
+          </div>
+          <form class="gate-form" id="gateForm" autocomplete="on">
+            ${!isLogin ? `
+              <div>
+                <label for="gateName">Nome</label>
+                <input id="gateName" type="text" placeholder="Como devemos te chamar?" autocomplete="name" />
+              </div>` : ''}
+            <div>
+              <label for="gateEmail">E-mail</label>
+              <input id="gateEmail" type="email" placeholder="voce@clinica.com" autocomplete="username" required />
+            </div>
+            <div>
+              <label for="gatePassword">Senha</label>
+              <input id="gatePassword" type="password" placeholder="Mínimo 6 caracteres" autocomplete="${isLogin ? 'current-password' : 'new-password'}" required />
+            </div>
+            <div id="gateMsg" class="gate-msg"></div>
+            <div class="gate-actions">
+              <button type="submit" class="gate-btn primary">${isLogin ? 'Entrar' : 'Criar conta'}</button>
+              ${isLogin ? `<button type="button" class="gate-btn ghost" id="gateForgotBtn">Esqueci a senha</button>` : ''}
+            </div>
+          </form>`;
+        $$('.gate-tabs button').forEach(b => b.onclick = () => { mode = b.dataset.m; clearGateMsg(); paint(); });
+        $('#gateForm').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          clearGateMsg();
+          const email = $('#gateEmail').value.trim();
+          const password = $('#gatePassword').value;
+          if (mode === 'login') {
+            await loginWithEmail(email, password);
+          } else {
+            const name = $('#gateName')?.value.trim() || '';
+            await registerWithEmail(email, password, name);
+          }
+        });
+        const forgotBtn = $('#gateForgotBtn');
+        if (forgotBtn) forgotBtn.onclick = () => sendPasswordReset($('#gateEmail').value.trim());
+      }
+      paint();
+    }
+
+    function renderGateClinicChooser() {
+      $('#authGate').classList.remove('hidden');
+      $('#appShell').style.display = 'none';
+      const clinics = userProfile?.clinics || [];
+      $('#gateBody').innerHTML = `
+        <div class="gate-user-row">
+          <span>👤 <strong>${escapeHtml(userProfile?.displayName || currentUser?.email || '')}</strong></span>
+          <button class="gate-link" id="gateLogout">sair</button>
+        </div>
+        <h3 style="margin:0 0 4px; color:#17353b; font-size:16px;">Selecione uma clínica</h3>
+        <p class="gate-sub" style="text-align:left; margin-bottom:12px;">Você pode ter várias clínicas. Cada uma tem seu próprio estoque.</p>
+        <div class="clinic-list" id="gateClinicList">
+          ${clinics.length ? clinics.map(c => `
+            <button class="clinic-item" data-cid="${escapeHtmlAttr(c.id)}">
+              <div class="clinic-avatar">${escapeHtml(getInitials(c.name || 'CL'))}</div>
+              <div class="clinic-meta">
+                <strong>${escapeHtml(c.name || 'Clínica')}</strong>
+                <span>${escapeHtml(c.role || 'membro')} · abrir esta clínica</span>
+              </div>
+            </button>
+          `).join('') : `<div class="empty" style="padding:14px; background:#f7fbfb; border-radius:14px; color:#6a8790; font-size:13px;">
+            Você ainda não tem clínicas vinculadas. Crie uma nova ou entre em uma já existente usando o ID.
+          </div>`}
+        </div>
+        <div class="clinic-divider">ou</div>
+        <div class="gate-actions">
+          <button class="gate-btn primary" id="gateNewClinic">➕ Criar nova clínica</button>
+          <button class="gate-btn secondary" id="gateJoinClinic">Entrar com ID da clínica</button>
+        </div>
+        <div id="gateMsg" class="gate-msg"></div>
+      `;
+      $$('#gateClinicList .clinic-item').forEach(btn => btn.onclick = () => activateClinic(btn.dataset.cid));
+      $('#gateNewClinic').onclick = () => renderGateNewClinicForm();
+      $('#gateJoinClinic').onclick = () => renderGateJoinClinicForm();
+      $('#gateLogout').onclick = () => logoutCloud();
+    }
+
+    function renderGateNewClinicForm() {
+      $('#gateBody').innerHTML = `
+        <h3 style="margin:0 0 4px; color:#17353b; font-size:16px;">Criar nova clínica</h3>
+        <p class="gate-sub" style="text-align:left; margin-bottom:12px;">Você será o proprietário. O ID gerado pode ser compartilhado com colegas.</p>
+        <form class="gate-form" id="gateNewClinicForm">
+          <div>
+            <label for="newClinicName">Nome da clínica</label>
+            <input id="newClinicName" type="text" placeholder="Ex.: Clínica Horizonte" required />
+          </div>
+          <div id="gateMsg" class="gate-msg"></div>
+          <div class="gate-actions">
+            <button type="submit" class="gate-btn primary">Criar e abrir</button>
+            <button type="button" class="gate-btn ghost" id="gateBackBtn">Voltar</button>
+          </div>
+        </form>`;
+      $('#gateBackBtn').onclick = () => renderGateClinicChooser();
+      $('#gateNewClinicForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const name = $('#newClinicName').value.trim();
+        if (!name) { setGateError('Informe o nome da clínica.'); return; }
+        try {
+          setGateBusy(true);
+          const cid = await createClinic(name);
+          await activateClinic(cid);
+        } catch (err) {
+          console.error(err);
+          setGateError('Não foi possível criar a clínica. Tente novamente.');
+        } finally { setGateBusy(false); }
+      });
+    }
+
+    function renderGateJoinClinicForm() {
+      $('#gateBody').innerHTML = `
+        <h3 style="margin:0 0 4px; color:#17353b; font-size:16px;">Entrar em clínica existente</h3>
+        <p class="gate-sub" style="text-align:left; margin-bottom:12px;">Cole o ID da clínica fornecido pelo responsável.</p>
+        <form class="gate-form" id="gateJoinForm">
+          <div>
+            <label for="joinClinicId">ID da clínica</label>
+            <input id="joinClinicId" type="text" placeholder="Cole aqui o ID" required />
+          </div>
+          <div id="gateMsg" class="gate-msg"></div>
+          <div class="gate-actions">
+            <button type="submit" class="gate-btn primary">Entrar na clínica</button>
+            <button type="button" class="gate-btn ghost" id="gateBackBtn">Voltar</button>
+          </div>
+        </form>`;
+      $('#gateBackBtn').onclick = () => renderGateClinicChooser();
+      $('#gateJoinForm').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const id = $('#joinClinicId').value.trim();
+        try {
+          setGateBusy(true);
+          const cid = await joinClinicById(id);
+          await activateClinic(cid);
+        } catch (err) {
+          console.error(err);
+          setGateError(err.message === 'not-found' ? 'Clínica não encontrada com este ID.' : 'Não foi possível entrar na clínica.');
+        } finally { setGateBusy(false); }
+      });
+    }
+
+    function openMovementModal(testId, type) {
+      const test = state.tests.find(item => item.id === testId);
+      if (!test) return;
+      const isEntry = type === 'entry';
+      showModal(`
+        <div class="modal-head">
+          <div>
+            <h3>${isEntry ? 'Entrada de estoque' : 'Dar baixa'}</h3>
+            <p>${escapeHtml(test.name)} · 1 bloco = ${test.sheetsPerBlock} folhas</p>
+          </div>
+          <button class="close-btn" onclick="closeModal()">✕</button>
+        </div>
+        <form class="form" id="movementForm">
+          ${isEntry ? `
+            <div class="field">
+              <label>Quantidade de blocos</label>
+              <input name="blocks" type="number" min="1" step="1" value="1" required />
+            </div>
+          ` : `
+            <div class="field">
+              <label>Quantidade de folhas</label>
+              <input name="sheets" type="number" min="1" step="1" value="1" required />
+            </div>
+            <div class="small muted">Saldo atual: ${test.totalSheets} folhas</div>
+          `}
+          <div class="field">
+            <label>Observação</label>
+            <input name="note" placeholder="Ex.: Atendimento, compra, ajuste" />
+          </div>
+          <button class="btn-primary btn-full" type="submit">${isEntry ? 'Confirmar entrada' : 'Confirmar baixa'}</button>
+        </form>
+      `);
+
+      $('#movementForm').onsubmit = (event) => {
+        event.preventDefault();
+        const fd = new FormData(event.target);
+        const note = String(fd.get('note') || '').trim();
+        if (isEntry) {
+          const blocks = Number(fd.get('blocks'));
+          if (blocks < 1) return toast('Informe pelo menos 1 bloco.');
+          const qtySheets = blocks * test.sheetsPerBlock;
+          test.totalSheets += qtySheets;
+          state.movements.unshift({
+            id: crypto.randomUUID(),
+            testId,
+            type: 'entry',
+            qtySheets,
+            blocksInput: blocks,
+            note: note || 'Reposição',
+            timestamp: new Date().toISOString(),
+            source: 'manual'
+          });
+          saveState();
+          closeModal();
+          renderAll();
+          navigate('dashboard');
+          toast(`Entrada registrada: ${blocks} bloco(s) em ${test.name}.`);
+        } else {
+          const sheets = Number(fd.get('sheets'));
+          if (sheets < 1) return toast('Informe pelo menos 1 folha.');
+          if (test.totalSheets < sheets) return toast('Saldo insuficiente para esta baixa.');
+          test.totalSheets -= sheets;
+          state.movements.unshift({
+            id: crypto.randomUUID(),
+            testId,
+            type: 'exit',
+            qtySheets: sheets,
+            note: note || 'Baixa personalizada',
+            timestamp: new Date().toISOString(),
+            source: 'manual'
+          });
+          saveState();
+          closeModal();
+          renderAll();
+          navigate('dashboard');
+          toast(`Baixa registrada: ${sheets} folha(s) em ${test.name}.`);
+          if (test.totalSheets <= test.sheetsPerBlock) {
+            setTimeout(() => toast(`⚠️ ${test.name} entrou em compra imediata.`), 280);
+          }
+        }
+      };
+    }
+
+    function quickOut(testId, qty, source = 'manual') {
+      const test = state.tests.find(item => item.id === testId);
+      if (!test) return;
+      if (test.totalSheets < qty) return toast('Saldo insuficiente para esta baixa.');
+      test.totalSheets -= qty;
+      state.movements.unshift({
+        id: crypto.randomUUID(),
+        testId,
+        type: 'exit',
+        qtySheets: qty,
+        note: qty === 1 ? 'Baixa rápida' : 'Baixa personalizada',
+        timestamp: new Date().toISOString(),
+        source
+      });
+      saveState();
+      renderAll();
+      navigate('dashboard');
+      toast(`${qty} folha${qty > 1 ? 's' : ''} baixada${qty > 1 ? 's' : ''} em ${test.name}.`);
+      if (test.totalSheets <= test.sheetsPerBlock) {
+        setTimeout(() => toast(`⚠️ ${test.name} está em compra imediata.`), 280);
+      }
+    }
+
+    function openQrModal(testId) {
+      const test = state.tests.find(item => item.id === testId);
+      if (!test) return;
+      const deepLink = `${location.origin}${location.pathname}?test=${encodeURIComponent(test.id)}&action=out`;
+      showModal(`
+        <div class="modal-head">
+          <div>
+            <h3>QR Code da gaveta</h3>
+            <p>${escapeHtml(test.name)} · ao escanear, o app abre direto na baixa.</p>
+          </div>
+          <button class="close-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="qr-box">
+          <div id="qrcode"></div>
+          <div style="text-align:center;">
+            <strong>${escapeHtml(test.name)}</strong>
+            <div class="small muted" style="margin-top:6px; word-break:break-all;">${escapeHtml(deepLink)}</div>
+          </div>
+          <div class="inline-actions no-print">
+            <button class="btn-secondary" id="copyQrLink">Copiar link</button>
+            <button class="btn-ghost" id="printTag">Imprimir etiqueta</button>
+          </div>
+        </div>
+      `);
+
+      setTimeout(() => {
+        const qrRoot = document.getElementById('qrcode');
+        qrRoot.innerHTML = '';
+        if (window.QRCode) {
+          new QRCode(qrRoot, { text: deepLink, width: 220, height: 220, colorDark: '#17353b', colorLight: '#ffffff' });
+        } else {
+          qrRoot.innerHTML = '<div class="empty">A biblioteca de QR ainda está carregando. Tente novamente em alguns segundos.</div>';
+        }
+        document.getElementById('copyQrLink').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(deepLink);
+            toast('Link do QR copiado.');
+          } catch {
+            toast('Não foi possível copiar automaticamente.');
+          }
+        };
+        document.getElementById('printTag').onclick = () => window.print();
+      }, 40);
+    }
+
+    async function startScanner() {
+      if (scannerInstance) return;
+      const reader = document.getElementById('reader');
+      if (!window.Html5Qrcode) {
+        toast('Leitor ainda está carregando. Tente novamente em instantes.');
+        return;
+      }
+      reader.innerHTML = '';
+      scannerInstance = new Html5Qrcode('reader');
+      try {
+        await scannerInstance.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 240, height: 240 } },
+          (decodedText) => {
+            stopScanner();
+            handleScannedText(decodedText);
+          },
+          () => {}
+        );
+        toast('Câmera iniciada.');
+      } catch {
+        scannerInstance = null;
+        toast('Não foi possível acessar a câmera. Verifique a permissão do navegador.');
+      }
+    }
+
+    async function stopScanner() {
+      if (!scannerInstance) return;
+      try { await scannerInstance.stop(); } catch {}
+      try { await scannerInstance.clear(); } catch {}
+      scannerInstance = null;
+      const reader = document.getElementById('reader');
+      if (reader) reader.innerHTML = '';
+    }
+
+    function handleScannedText(text) {
+      if (!text) return;
+      let testId = null;
+      try {
+        const url = new URL(text);
+        testId = url.searchParams.get('test');
+      } catch {
+        testId = text.replace('test:', '').trim();
+      }
+      const test = state.tests.find(item => item.id === testId);
+      if (!test) {
+        toast('QR Code não reconhecido neste estoque.');
+        return;
+      }
+      openQrQuickAction(test.id);
+    }
+
+    function openQrQuickAction(testId) {
+      const test = state.tests.find(item => item.id === testId);
+      if (!test) return;
+      navigate('dashboard');
+      showModal(`
+        <div class="modal-head">
+          <div>
+            <h3>Baixa por QR Code</h3>
+            <p>${escapeHtml(test.name)} · saldo atual ${test.totalSheets} folhas</p>
+          </div>
+          <button class="close-btn" onclick="closeModal()">✕</button>
+        </div>
+        <div class="grid-2">
+          <button class="btn-primary btn-full" id="qrOut1">Dar baixa 1 folha</button>
+          <button class="btn-secondary btn-full" id="qrOutCustom">Quantidade personalizada</button>
+        </div>
+      `);
+      $('#qrOut1').onclick = () => { closeModal(); quickOut(test.id, 1, 'qr'); };
+      $('#qrOutCustom').onclick = () => { closeModal(); openMovementModal(test.id, 'exit'); };
+    }
+
+    function handleDeepLink() {
+      const params = new URLSearchParams(location.search);
+      const testId = params.get('test');
+      if (!testId) return;
+      if (!activeClinicId) { pendingDeepLink = testId; return; }
+      const test = state.tests.find(item => item.id === testId);
+      if (test) setTimeout(() => openQrQuickAction(testId), 360);
+    }
+
+    function removeTest(testId) {
+      const test = state.tests.find(item => item.id === testId);
+      if (!test) return;
+      if (!confirm(`Excluir o teste “${test.name}”?`)) return;
+      state.tests = state.tests.filter(item => item.id !== testId);
+      saveState();
+      renderAll();
+      toast('Teste removido.');
+    }
+
+    function aggregateMonthlyConsumption() {
+      const grouped = new Map();
+      state.movements.filter(item => item.type === 'exit').forEach(move => {
+        const dt = new Date(move.timestamp);
+        const month = dt.toLocaleDateString('pt-BR', { month: '2-digit', year: 'numeric' });
+        const test = state.tests.find(item => item.id === move.testId);
+        const key = `${month}__${move.testId}`;
+        if (!grouped.has(key)) grouped.set(key, { month, testName: test?.name || 'Item removido', total: 0 });
+        grouped.get(key).total += move.qtySheets;
+      });
+      return Array.from(grouped.values()).sort((a, b) => {
+        const [ma, ya] = a.month.split('/').map(Number);
+        const [mb, yb] = b.month.split('/').map(Number);
+        return new Date(yb, mb - 1) - new Date(ya, ma - 1);
+      });
+    }
+
+    function exportCsv() {
+      const lines = [
+        ['Teste', 'Folhas por bloco', 'Saldo atual', 'Equiv. blocos', 'Status'].join(';'),
+        ...state.tests.map(test => [
+          safeCsv(test.name),
+          test.sheetsPerBlock,
+          test.totalSheets,
+          (test.totalSheets / test.sheetsPerBlock).toFixed(2),
+          safeCsv(test.totalSheets <= test.sheetsPerBlock ? 'Compra imediata' : 'Ok')
+        ].join(';')),
+        '',
+        ['Mês', 'Teste', 'Folhas consumidas'].join(';'),
+        ...aggregateMonthlyConsumption().map(row => [safeCsv(row.month), safeCsv(row.testName), row.total].join(';'))
+      ].join('\n');
+      downloadBlob(lines, 'relatorio-estoque-psicologico.csv', 'text/csv;charset=utf-8;');
+    }
+
+    function exportJsonBackup() {
+      const payload = JSON.stringify(state, null, 2);
+      downloadBlob(payload, 'backup-estoque-psicologico.json', 'application/json;charset=utf-8;');
+      toast('Backup JSON exportado.');
+    }
+
+    async function restoreJsonBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (!Array.isArray(parsed.tests) || !Array.isArray(parsed.movements)) throw new Error('invalid');
+        state = normalizeState(parsed);
+        if (activeClinicMeta?.name) state.preferences.clinicName = activeClinicMeta.name;
+        saveState();
+        renderAll();
+        toast('Backup restaurado com sucesso.');
+      } catch {
+        toast('Arquivo de backup inválido.');
+      }
+      event.target.value = '';
+    }
+
+    function downloadBlob(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function showModal(html) {
+      $('#modalContent').innerHTML = html;
+      $('#modalBackdrop').classList.add('show');
+    }
+
+    function closeModal() {
+      $('#modalBackdrop').classList.remove('show');
+      $('#modalContent').innerHTML = '';
+    }
+    window.closeModal = closeModal;
+
+    $('#modalBackdrop').addEventListener('click', (event) => {
+      if (event.target.id === 'modalBackdrop') closeModal();
+    });
+
+    function toast(message) {
+      const el = $('#toast');
+      el.textContent = message;
+      el.classList.add('show');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+
+    function formatDateTime(iso) {
+      return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function safeCsv(value) {
+      return `"${String(value).replaceAll('"', '""')}"`;
+    }
+
+    function getInitials(name) {
+      const parts = String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2);
+      if (!parts.length) return 'MC';
+      return parts.map(part => part[0]?.toUpperCase() || '').join('');
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+    }
+
+    function escapeHtmlAttr(value) {
+      return escapeHtml(value);
+    }
+  </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
